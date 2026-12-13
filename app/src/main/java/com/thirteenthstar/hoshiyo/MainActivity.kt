@@ -69,6 +69,29 @@ class MainActivity : AppCompatActivity() {
 
         val topGlassBar = findViewById<View>(R.id.topGlassBar)
         val bottomGlassDock = findViewById<View>(R.id.bottomGlassDock)
+        val btnCycleGlow = findViewById<TextView>(R.id.btnCycleGlow)
+
+        val prefs = getSharedPreferences("hoshi_yo_prefs", MODE_PRIVATE)
+        val glowNames = arrayOf("CYAN", "VIOLET", "WHITE")
+        val glowShadowColors = intArrayOf(0xCC00F0FF.toInt(), 0xDDA855F7.toInt(), 0xCCF8FAFC.toInt())
+        val glowTextColors = intArrayOf(0xFFF8FAFC.toInt(), 0xFFF3E8FF.toInt(), 0xFFFFFFFF.toInt())
+        val glowAccentColors = intArrayOf(0xFF00F0FF.toInt(), 0xFFC084FC.toInt(), 0xFFE2E8F0.toInt())
+
+        var glowIndex = prefs.getInt("lyric_glow_index", 0) % glowNames.size
+        fun applyGlowPreset(idx: Int) {
+            btnCycleGlow.text = glowNames[idx]
+            btnCycleGlow.setTextColor(glowAccentColors[idx])
+            tvCurrentLyric.setTextColor(glowTextColors[idx])
+            tvCurrentLyric.setShadowLayer(20f, 0f, 0f, glowShadowColors[idx])
+            tvSyncBadge.setTextColor(glowAccentColors[idx])
+        }
+        applyGlowPreset(glowIndex)
+
+        btnCycleGlow.setOnClickListener {
+            glowIndex = (glowIndex + 1) % glowNames.size
+            prefs.edit().putInt("lyric_glow_index", glowIndex).apply()
+            applyGlowPreset(glowIndex)
+        }
 
         val pickAudioLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
             if (uri != null) loadAudio(uri)
@@ -135,8 +158,8 @@ class MainActivity : AppCompatActivity() {
         rawLyricsText = """
             [00:00.00] ✦ HOSHI YO ✦
             [00:03.00] Drift across the neon constellations
-            [00:07.00] Paste .LRC or plain lyrics in + LYRICS
-            [00:11.00] Every line syncs automatically to your track
+            [00:07.00] Pick an audio track to auto-fetch .LRC lyrics
+            [00:11.00] Or tap CYAN / VIOLET / WHITE to switch glow
         """.trimIndent()
         rebuildSyncedLyrics()
         syncHandler.post(syncRunnable)
@@ -157,10 +180,12 @@ class MainActivity : AppCompatActivity() {
         seekBarAudio.progress = 0
         tvTimeTotal.text = formatTime(duration)
         tvTimeElapsed.text = "00:00"
+
         val fileName = resolveFileName(uri)
         tvSongTitle.text = fileName
         tvSyncBadge.text = "SEARCHING LRC..."
         rebuildSyncedLyrics()
+
         LrcFetcher.fetchForAudioUri(this, uri, fileName) { fetched ->
             runOnUiThread {
                 if (!fetched.isNullOrBlank()) {
@@ -213,7 +238,7 @@ class MainActivity : AppCompatActivity() {
                                     Toast.makeText(this, "Loaded ${syncedLines.size} synced lines!", Toast.LENGTH_SHORT).show()
                                 } else {
                                     rebuildSyncedLyrics()
-                                    Toast.makeText(this, "No lyrics found for "$q"", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(this, "No lyrics found for $q", Toast.LENGTH_SHORT).show()
                                 }
                             }
                         }.start()
