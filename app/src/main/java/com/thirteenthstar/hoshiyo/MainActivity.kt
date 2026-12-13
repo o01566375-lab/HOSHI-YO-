@@ -157,8 +157,21 @@ class MainActivity : AppCompatActivity() {
         seekBarAudio.progress = 0
         tvTimeTotal.text = formatTime(duration)
         tvTimeElapsed.text = "00:00"
-        tvSongTitle.text = resolveFileName(uri)
+        val fileName = resolveFileName(uri)
+        tvSongTitle.text = fileName
+        tvSyncBadge.text = "SEARCHING LRC..."
         rebuildSyncedLyrics()
+        LrcFetcher.fetchForAudioUri(this, uri, fileName) { fetched ->
+            runOnUiThread {
+                if (!fetched.isNullOrBlank()) {
+                    rawLyricsText = fetched
+                    rebuildSyncedLyrics()
+                    Toast.makeText(this, "Synced lyrics loaded automatically!", Toast.LENGTH_SHORT).show()
+                } else {
+                    rebuildSyncedLyrics()
+                }
+            }
+        }
 
         mediaPlayer?.start()
         btnPlayPause.text = "❚❚"
@@ -176,10 +189,37 @@ class MainActivity : AppCompatActivity() {
         AlertDialog.Builder(this)
             .setTitle("Auto-Sync Lyrics (.LRC or Plain)")
             .setView(input)
-            .setPositiveButton("Apply Auto-Sync") { _, _ ->
+            .setPositiveButton("Apply") { _, _ ->
                 rawLyricsText = input.text.toString()
                 rebuildSyncedLyrics()
-                Toast.makeText(this, "Synced ${syncedLines.size} lines automatically!", Toast.LENGTH_SHORT).show()
+            }
+            .setNeutralButton("Search Online") { _, _ ->
+                val searchInput = EditText(this).apply {
+                    hint = "Song title & artist (e.g. Reflections The Neighbourhood)"
+                    setText(tvSongTitle.text.toString().substringBeforeLast("."))
+                }
+                AlertDialog.Builder(this)
+                    .setTitle("Fetch .LRC from LRCLIB")
+                    .setView(searchInput)
+                    .setPositiveButton("Fetch") { _, _ ->
+                        val q = searchInput.text.toString()
+                        tvSyncBadge.text = "FETCHING..."
+                        Thread {
+                            val res = LrcFetcher.searchByQuery(q)
+                            runOnUiThread {
+                                if (!res.isNullOrBlank()) {
+                                    rawLyricsText = res
+                                    rebuildSyncedLyrics()
+                                    Toast.makeText(this, "Loaded ${syncedLines.size} synced lines!", Toast.LENGTH_SHORT).show()
+                                } else {
+                                    rebuildSyncedLyrics()
+                                    Toast.makeText(this, "No lyrics found for "$q"", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }.start()
+                    }
+                    .setNegativeButton("Cancel", null)
+                    .show()
             }
             .setNegativeButton("Cancel", null)
             .show()
