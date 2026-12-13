@@ -31,20 +31,13 @@ class StarfieldView @JvmOverloads constructor(
     private var frameTick = 0f
     private var energyBoost = 1f
 
-    private val corePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL
-    }
-
-    private val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL
-    }
-
+    private val corePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val lineGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 3.2f
         strokeCap = Paint.Cap.ROUND
     }
-
     private val lineCorePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 1.1f
@@ -60,8 +53,7 @@ class StarfieldView @JvmOverloads constructor(
         if (w <= 0 || h <= 0) return
         stars.clear()
         val rng = Random(1313)
-        val count = 46
-        for (i in 0 until count) {
+        for (i in 0 until 46) {
             stars.add(
                 StarNode(
                     x = rng.nextFloat() * w,
@@ -84,7 +76,6 @@ class StarfieldView @JvmOverloads constructor(
 
         frameTick += 0.045f * energyBoost
 
-        // Update positions
         for (s in stars) {
             s.x += s.vx * energyBoost
             s.y += s.vy * energyBoost
@@ -92,7 +83,6 @@ class StarfieldView @JvmOverloads constructor(
             if (s.y < 0f) s.y += h else if (s.y > h) s.y -= h
         }
 
-        // Draw neon constellation filaments between close stars
         val maxDist = w * 0.28f
         for (i in stars.indices) {
             val a = stars[i]
@@ -117,7 +107,6 @@ class StarfieldView @JvmOverloads constructor(
             }
         }
 
-        // Draw multi-layered neon stars
         for (s in stars) {
             val pulse = 0.78f + 0.22f * sin(frameTick + s.phase)
             val haloRadius = s.radius * 5.2f * pulse * energyBoost
@@ -135,7 +124,6 @@ class StarfieldView @JvmOverloads constructor(
             )
             canvas.drawCircle(s.x, s.y, haloRadius, haloPaint)
 
-            // Crisp white-cyan star core
             corePaint.color = Color.WHITE
             canvas.drawCircle(s.x, s.y, s.radius * pulse, corePaint)
         }
